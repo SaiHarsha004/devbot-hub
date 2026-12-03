@@ -4,7 +4,7 @@ const answerSchema = new mongoose.Schema({
     body: {
         type: String,
         required: true,
-        minlength: 20
+        minlength: 10
     },
     author: {
         type: mongoose.Schema.ObjectId,

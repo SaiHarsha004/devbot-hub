@@ -1,23 +1,31 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useState, useId } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { loginUser } from '@/lib/api';
 import { useAuthStore } from '@/store/authStore';
-import { Bot } from 'lucide-react';
+import { Bot, Eye, EyeOff } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { BackgroundBeamsWithCollision } from '@/components/ui/background-beams-with-collision';
 import { toast } from 'sonner';
 
-export default function LoginPage() {
+function LoginForm() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
 
+    const emailId = useId();
+    const passwordId = useId();
+
     const router = useRouter();
+    const searchParams = useSearchParams();
     const { login } = useAuthStore();
+
+    const redirectTo = searchParams.get('from');
+    const safeRedirect = redirectTo && redirectTo.startsWith('/') ? redirectTo : '/';
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -28,7 +36,7 @@ export default function LoginPage() {
             if (data.success) {
                 login(data.data, data.token);
                 toast.success('Welcome back!', { description: `Logged in as ${data.data.username}` });
-                router.push('/');
+                router.push(safeRedirect);
             }
         } catch (err: unknown) {
             const axiosMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
@@ -39,62 +47,97 @@ export default function LoginPage() {
     };
 
     return (
-        <BackgroundBeamsWithCollision className="min-h-[calc(100vh-4rem)] w-full">
-            <div className="w-full max-w-md mx-auto space-y-6 sm:space-y-8 rounded-xl border border-border bg-card/80 backdrop-blur-sm p-5 sm:p-8 shadow-2xl shadow-black/40 overflow-hidden">
+        <BackgroundBeamsWithCollision className="min-h-[calc(100vh-7rem)] w-full rounded-2xl">
+            <div className="w-full max-w-md mx-auto space-y-6 rounded-2xl border border-border bg-card/90 backdrop-blur-md p-6 sm:p-8 shadow-xl">
                 <div className="text-center">
-                    <Bot className="mx-auto h-8 w-8 sm:h-12 sm:w-12 text-primary" />
-                    <h2 className="mt-4 sm:mt-6 text-xl sm:text-3xl font-bold tracking-tight text-foreground">
+                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-primary/15 text-primary">
+                        <Bot className="h-7 w-7" aria-hidden="true" />
+                    </div>
+                    <h1 className="mt-4 text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
                         Welcome back
-                    </h2>
-                    <p className="mt-2 text-sm text-muted-foreground">
+                    </h1>
+                    <p className="mt-1.5 text-sm text-muted-foreground">
                         Sign in to your DevBot Hub account
                     </p>
                 </div>
 
-                <form className="mt-8 space-y-6 w-full" onSubmit={handleSubmit}>
+                <form className="space-y-5 w-full" onSubmit={handleSubmit}>
                     <div className="space-y-4">
-                        <div className="w-full">
-                            <label className="block text-sm font-medium text-foreground mb-1">
+                        <div>
+                            <label htmlFor={emailId} className="block text-sm font-medium text-foreground mb-1.5">
                                 Email address
                             </label>
                             <Input
+                                id={emailId}
+                                name="email"
                                 type="email"
+                                autoComplete="email"
+                                autoCorrect="off"
+                                autoCapitalize="none"
+                                spellCheck={false}
                                 required
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 placeholder="developer@example.com"
                             />
                         </div>
-                        <div className="w-full">
-                            <label className="block text-sm font-medium text-foreground mb-1">
+                        <div>
+                            <label htmlFor={passwordId} className="block text-sm font-medium text-foreground mb-1.5">
                                 Password
                             </label>
-                            <Input
-                                type="password"
-                                required
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                placeholder="••••••••"
-                            />
+                            <div className="relative">
+                                <Input
+                                    id={passwordId}
+                                    name="password"
+                                    type={showPassword ? 'text' : 'password'}
+                                    autoComplete="current-password"
+                                    required
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    placeholder="••••••••"
+                                    className="pr-10"
+                                />
+                                <button
+                                    type="button"
+                                    aria-pressed={showPassword}
+                                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                    onClick={() => setShowPassword((prev) => !prev)}
+                                    className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground cursor-pointer"
+                                >
+                                    {showPassword ? (
+                                        <EyeOff className="h-4 w-4" aria-hidden="true" />
+                                    ) : (
+                                        <Eye className="h-4 w-4" aria-hidden="true" />
+                                    )}
+                                </button>
+                            </div>
                         </div>
                     </div>
 
                     <button
                         type="submit"
                         disabled={loading}
-                        className="flex w-full justify-center rounded-md bg-primary px-4 py-2 h-10 items-center text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                        className="flex w-full justify-center rounded-lg bg-primary px-4 py-2.5 h-10 items-center text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
                     >
                         {loading ? <Spinner className="h-5 w-5" /> : 'Log in'}
                     </button>
 
                     <p className="text-center text-sm text-muted-foreground">
                         Don&apos;t have an account?{' '}
-                        <Link href="/register" className="font-medium text-primary hover:text-primary/80 transition-colors">
+                        <Link href="/register" className="font-semibold text-primary hover:underline">
                             Sign up
                         </Link>
                     </p>
                 </form>
             </div>
         </BackgroundBeamsWithCollision>
+    );
+}
+
+export default function LoginPage() {
+    return (
+        <Suspense fallback={<div className="flex justify-center py-20"><Spinner className="h-8 w-8 text-primary" /></div>}>
+            <LoginForm />
+        </Suspense>
     );
 }

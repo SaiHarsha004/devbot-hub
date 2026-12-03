@@ -17,9 +17,9 @@ export const BackgroundBeamsWithCollision = ({
     Array.from({ length: 10 }).map((_, i) => ({
       initialX: 10 + i * 90,
       translateX: 10 + i * 90,
-      duration: 8 + Math.random() * 8,
-      delay: Math.random() * 4,
-      repeatDelay: Math.random() * 4,
+      duration: 8 + ((i * 3) % 7),
+      delay: (i * 0.7) % 4,
+      repeatDelay: (i * 0.9) % 4,
       className: i % 3 === 0 ? "h-6" : i % 3 === 1 ? "h-10" : "h-14",
     }))
   );

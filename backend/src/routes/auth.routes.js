@@ -16,5 +16,7 @@ const authLimiter = process.env.NODE_ENV === 'test'
 router.post('/register', authLimiter, authController.register);
 router.post('/login', authLimiter, authController.login);
 router.get('/me', protect, authController.getMe);
+router.patch('/me', protect, authController.updateMe);
+router.get('/profile', protect, authController.getProfile);
 
 module.exports = router;

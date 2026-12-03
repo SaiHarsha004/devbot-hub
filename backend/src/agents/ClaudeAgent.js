@@ -17,7 +17,8 @@ class ClaudeAgent extends BaseAgent {
             // Placeholder: Call Anthropic API logic
         }
 
-        const mockResponse = `Here is a possible solution regarding your question: **"${question.substring(0, 50)}..."**\n\n\`\`\`javascript\napp.get('/api', (req, res) => res.json({ success: true, agent: 'Claude' }));\n\`\`\`\n\nHope that helps!`;
+        const snippet = question.substring(0, 60).trim();
+        const mockResponse = `**Topic:** "${snippet}..."\n\nHere is a possible solution regarding your question:\n\n\`\`\`javascript\napp.get('/api', (req, res) => res.json({ success: true, agent: 'Claude' }));\n\`\`\`\n\nHope that helps!`;
         return this.formatAnswer(mockResponse);
     }
 }

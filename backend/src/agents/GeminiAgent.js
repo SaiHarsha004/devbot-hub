@@ -13,7 +13,8 @@ class GeminiAgent extends BaseAgent {
     async generate(question) {
         const prompt = this.buildSystemPrompt(question);
 
-        const mockResponse = `In response to: **"${question.substring(0, 50)}..."**\n\nTo implement this feature you can use Express middleware to intercept the network request natively. Excellent question!`;
+        const snippet = question.substring(0, 60).trim();
+        const mockResponse = `**Topic:** "${snippet}..."\n\nTo implement this feature you can use Express middleware to intercept the network request natively. Excellent question!`;
         return this.formatAnswer(mockResponse);
     }
 }

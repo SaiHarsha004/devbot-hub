@@ -22,11 +22,15 @@ api.interceptors.response.use(
     (response) => response,
     (error) => {
         if (error.response && error.response.status === 401) {
-            useAuthStore.getState().logout();
-            // Redirect will be handled by components watching the store, 
-            // or we could force window.location.href = '/login' here if strictly necessary
-            if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
-                window.location.href = '/login';
+            const hadToken = !!useAuthStore.getState().token;
+            const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
+            const isAuthPage = pathname === '/login' || pathname === '/register';
+
+            if (hadToken) {
+                useAuthStore.getState().logout();
+                if (typeof window !== 'undefined' && !isAuthPage) {
+                    window.location.href = `/login?from=${encodeURIComponent(pathname)}`;
+                }
             }
         }
         return Promise.reject(error);
@@ -35,7 +39,7 @@ api.interceptors.response.use(
 
 export default api;
 
-// -- API HELPER FUNCTIONS --
+// -- AUTH & PROFILE --
 
 export const loginUser = async (credentials: Record<string, unknown>) => {
     const response = await api.post('/auth/login', credentials);
@@ -47,10 +51,26 @@ export const registerUser = async (userData: Record<string, unknown>) => {
     return response.data;
 };
 
+export const getProfile = async () => {
+    const response = await api.get('/auth/profile');
+    return response.data;
+};
+
+export const updateProfile = async (profileData: { username?: string; bio?: string; avatar?: string }) => {
+    const response = await api.patch('/auth/me', profileData);
+    return response.data;
+};
+
+// -- QUESTIONS & TAGS --
+
 export const getQuestions = async (params: Record<string, string | number> = {}) => {
-    // Force cache bust to guarantee fresh results for rapid operations like post creation
     const _t = Date.now();
     const response = await api.get('/questions', { params: { ...params, _t } });
+    return response.data;
+};
+
+export const getTags = async () => {
+    const response = await api.get('/questions/tags');
     return response.data;
 };
 
@@ -64,17 +84,45 @@ export const createQuestion = async (questionData: Record<string, unknown>) => {
     return response.data;
 };
 
+export const updateQuestion = async (id: string, questionData: { title: string; content: string; tags: string[] }) => {
+    const response = await api.patch(`/questions/${id}`, questionData);
+    return response.data;
+};
+
+export const deleteQuestion = async (id: string) => {
+    const response = await api.delete(`/questions/${id}`);
+    return response.data;
+};
+
+// -- ANSWERS --
+
 export const getAnswers = async (questionId: string) => {
     const response = await api.get(`/answers/question/${questionId}`);
     return response.data;
 };
 
-/**
- * Vote on a specific target
- * @param targetId ID of the question or answer
- * @param targetType 'question' or 'answer'
- * @param value 1 (upvote) or -1 (downvote)
- */
+export const createAnswer = async (data: { question: string; body: string }) => {
+    const response = await api.post('/answers', data);
+    return response.data;
+};
+
+export const updateAnswer = async (id: string, body: string) => {
+    const response = await api.patch(`/answers/${id}`, { body });
+    return response.data;
+};
+
+export const acceptAnswer = async (id: string) => {
+    const response = await api.patch(`/answers/${id}/accept`);
+    return response.data;
+};
+
+export const deleteAnswer = async (id: string) => {
+    const response = await api.delete(`/answers/${id}`);
+    return response.data;
+};
+
+// -- VOTES --
+
 export const vote = async (targetId: string, targetType: string, value: number) => {
     const response = await api.post('/votes', { targetId, targetType, value });
     return response.data;

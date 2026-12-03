@@ -2,24 +2,22 @@ import { Info } from 'lucide-react';
 
 export default function MarkdownTip() {
     return (
-        <div className="mt-2 rounded-md border border-accent/20 bg-accent/5 p-4 flex gap-3 text-sm text-muted-foreground">
-            <Info className="h-5 w-5 text-accent shrink-0" />
-            <div className="space-y-2">
-                <p className="font-medium text-foreground">You can use Markdown formatting for code blocks, lists, and links.</p>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+        <div className="mt-2 rounded-lg border border-border bg-secondary/40 p-4 flex gap-3 text-sm text-muted-foreground">
+            <Info className="h-5 w-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="space-y-2 flex-1 min-w-0">
+                <p className="font-medium text-foreground">Markdown formatting is supported for code blocks, lists, and links.</p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
                     <div>
                         <p className="text-xs mb-1 font-medium text-muted-foreground">Code blocks:</p>
-                        <pre className="text-xs bg-background p-2 rounded border border-border overflow-x-auto text-primary-foreground">
-                            ```js<br/>
-                            const example = true;<br/>
-                            ```
+                        <pre className="text-xs font-mono bg-card text-foreground p-2.5 rounded-md border border-border overflow-x-auto leading-relaxed">
+                            {`\`\`\`js\nconst example = true;\n\`\`\``}
                         </pre>
                     </div>
                     <div>
                         <p className="text-xs mb-1 font-medium text-muted-foreground">Inline styles:</p>
-                        <div className="text-xs bg-background p-2 rounded border border-border">
-                            **bold text**<br/>
-                            *italic text*<br/>
+                        <div className="text-xs font-mono bg-card text-foreground p-2.5 rounded-md border border-border leading-relaxed">
+                            **bold text**<br />
+                            *italic text*<br />
                             `inline code`
                         </div>
                     </div>

@@ -5,7 +5,7 @@ const questionSchema = new mongoose.Schema({
         type: String,
         required: true,
         trim: true,
-        maxlength: 150
+        maxlength: 300
     },
     content: {
         type: String,

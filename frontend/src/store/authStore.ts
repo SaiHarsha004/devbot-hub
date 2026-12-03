@@ -1,13 +1,16 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-interface User {
+export interface User {
     _id: string;
+    id?: string;
     username: string;
     email: string;
     avatar?: string;
+    bio?: string;
     reputation: number;
     role: string;
+    createdAt?: string;
 }
 
 interface AuthState {
@@ -17,6 +20,12 @@ interface AuthState {
     login: (user: User, token: string) => void;
     logout: () => void;
 }
+
+const normalizeUser = (user: User | null): User | null => {
+    if (!user) return null;
+    const resolvedId = user._id || user.id || '';
+    return { ...user, _id: resolvedId, id: resolvedId };
+};
 
 // Helper to universally sync auth cookie for NextJS middleware
 const syncCookie = (token: string | null) => {
@@ -37,11 +46,11 @@ export const useAuthStore = create<AuthState>()(
             setUser: (user, token) => set((state) => {
                 const newToken = token !== undefined ? token : state.token;
                 syncCookie(newToken);
-                return { user, token: newToken };
+                return { user: normalizeUser(user), token: newToken };
             }),
             login: (user, token) => {
                 syncCookie(token);
-                set({ user, token });
+                set({ user: normalizeUser(user), token });
             },
             logout: () => {
                 syncCookie(null);
@@ -49,9 +58,12 @@ export const useAuthStore = create<AuthState>()(
             },
         }),
         {
-            name: 'devbot-auth-storage', // name of item in the storage (must be unique)
+            name: 'devbot-auth-storage',
+            onRehydrateStorage: () => (state) => {
+                if (state?.user) {
+                    state.user = normalizeUser(state.user);
+                }
+            },
         }
     )
 );
-
-

@@ -13,7 +13,8 @@ class GPTAgent extends BaseAgent {
     async generate(question) {
         const prompt = this.buildSystemPrompt(question);
 
-        const mockResponse = `Based on your question: **"${question.substring(0, 50)}..."**\n\nUsing async/await in Node.js you can solve this problem very elegantly:\n\n\`\`\`javascript\nconst data = await Model.find({}); // GPT response\n\`\`\`\n\nThat should clear things up.`;
+        const snippet = question.substring(0, 60).trim();
+        const mockResponse = `**Topic:** "${snippet}..."\n\nUsing async/await in Node.js you can solve this problem very elegantly:\n\n\`\`\`javascript\nconst data = await Model.find({}); // GPT response\n\`\`\`\n\nThat should clear things up.`;
         return this.formatAnswer(mockResponse);
     }
 }

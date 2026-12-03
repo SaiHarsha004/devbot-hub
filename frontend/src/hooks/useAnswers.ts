@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { getAnswers } from '@/lib/api';
 import type { Answer } from '@/types/answer';
 
@@ -6,11 +6,21 @@ export function useAnswers(questionId: string, expectedCount = 3) {
     const [answers, setAnswers] = useState<Answer[]>([]);
     const [isPolling, setIsPolling] = useState(true);
 
-    // Ref-based polling control avoids dependency-array re-runs
     const pollingRef = useRef(true);
-    // Track consecutive polls with no new answers for backoff
     const stalePollsRef = useRef(0);
     const prevCountRef = useRef(0);
+
+    const refreshAnswers = useCallback(async () => {
+        if (!questionId) return;
+        try {
+            const res = await getAnswers(questionId);
+            if (res.success) {
+                setAnswers(res.data);
+            }
+        } catch (err) {
+            console.error('Error refreshing answers:', err);
+        }
+    }, [questionId]);
 
     useEffect(() => {
         if (!questionId) return;
@@ -18,13 +28,15 @@ export function useAnswers(questionId: string, expectedCount = 3) {
         pollingRef.current = true;
         stalePollsRef.current = 0;
         prevCountRef.current = 0;
+        setIsPolling(true);
+
+        const timeoutRef: { current: number | undefined } = { current: undefined };
 
         const fetchAnswers = async () => {
             if (!pollingRef.current) return;
 
             try {
                 const res = await getAnswers(questionId);
-                // Check again in case component unmounted during fetch
                 if (!pollingRef.current || !res.success) return;
 
                 const incoming: Answer[] = res.data;
@@ -37,27 +49,21 @@ export function useAnswers(questionId: string, expectedCount = 3) {
                     return;
                 }
 
-                // If no new answers, increment stale counter for backoff
                 if (incoming.length === prevCountRef.current) {
                     stalePollsRef.current += 1;
                 } else {
-                    stalePollsRef.current = 0; // reset on any new answer
+                    stalePollsRef.current = 0;
                 }
                 prevCountRef.current = incoming.length;
-
             } catch (err) {
                 console.error('Error polling answers:', err);
-                stalePollsRef.current += 1; // backoff on error too
+                stalePollsRef.current += 1;
             }
         };
 
-        // Initial fetch
-        fetchAnswers();
-
         const scheduleNext = () => {
             if (!pollingRef.current) return;
-            
-            // Circuit breaker: Kill polling after too many stale attempts (e.g., 20)
+
             if (stalePollsRef.current >= 20) {
                 console.warn('Backend polling reached max iterations. Halting.');
                 pollingRef.current = false;
@@ -65,16 +71,15 @@ export function useAnswers(questionId: string, expectedCount = 3) {
                 return;
             }
 
-            // Exponential backoff: starts at 3s, grows by 1.5x up to max 30s
             const delay = Math.min(3000 * Math.pow(1.5, stalePollsRef.current), 30000);
-            
+
             timeoutRef.current = window.setTimeout(async () => {
                 await fetchAnswers();
                 scheduleNext();
             }, delay);
         };
 
-        const timeoutRef: { current: number | undefined } = { current: undefined };
+        fetchAnswers();
         scheduleNext();
 
         return () => {
@@ -85,5 +90,5 @@ export function useAnswers(questionId: string, expectedCount = 3) {
         };
     }, [questionId, expectedCount]);
 
-    return { answers, isPolling };
+    return { answers, setAnswers, refreshAnswers, isPolling };
 }

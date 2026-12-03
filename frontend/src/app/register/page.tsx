@@ -1,18 +1,27 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useId } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { registerUser } from '@/lib/api';
 import { useAuthStore } from '@/store/authStore';
-import { Bot, Loader2 } from 'lucide-react';
+import { Bot, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { BackgroundBeamsWithCollision } from '@/components/ui/background-beams-with-collision';
+import { toast } from 'sonner';
 
 export default function RegisterPage() {
     const [username, setUsername] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
+
+    const usernameId = useId();
+    const emailId = useId();
+    const passwordId = useId();
+    const passwordHintId = useId();
 
     const router = useRouter();
     const { login } = useAuthStore();
@@ -23,99 +32,135 @@ export default function RegisterPage() {
         setError('');
 
         try {
-            const data = await registerUser({ username, email, password });
+            const data = await registerUser({ username: username.trim(), email: email.trim(), password });
             if (data.success) {
                 login(data.data, data.token);
+                toast.success('Account created!', { description: `Welcome to DevBot Hub, ${data.data.username}` });
                 router.push('/');
             }
         } catch (err: unknown) {
             const axiosMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
             setError(axiosMsg ?? (err instanceof Error ? err.message : 'Failed to register'));
-            setTimeout(() => setError(''), 4000);
         } finally {
             setLoading(false);
         }
     };
 
     return (
-        <div className="flex min-h-[calc(100vh-4rem)] w-full items-center justify-center px-4 py-8 sm:py-10">
-            <div className="w-full max-w-md space-y-6 sm:space-y-8 rounded-xl border border-border bg-card p-5 sm:p-8 shadow-lg shadow-black/20 overflow-hidden">
+        <BackgroundBeamsWithCollision className="min-h-[calc(100vh-7rem)] w-full rounded-2xl">
+            <div className="w-full max-w-md mx-auto space-y-6 rounded-2xl border border-border bg-card/90 backdrop-blur-md p-6 sm:p-8 shadow-xl">
                 <div className="text-center">
-                    <Bot className="mx-auto h-8 w-8 sm:h-12 sm:w-12 text-primary" />
-                    <h2 className="mt-4 sm:mt-6 text-xl sm:text-3xl font-bold tracking-tight text-foreground">
+                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-primary/15 text-primary">
+                        <Bot className="h-7 w-7" aria-hidden="true" />
+                    </div>
+                    <h1 className="mt-4 text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
                         Create an account
-                    </h2>
-                    <p className="mt-2 text-sm text-muted-foreground break-words">
+                    </h1>
+                    <p className="mt-1.5 text-sm text-muted-foreground">
                         Join the DevBot Hub community
                     </p>
                 </div>
 
-                <form className="mt-8 space-y-6 w-full" onSubmit={handleSubmit}>
+                <form className="space-y-5 w-full" onSubmit={handleSubmit}>
                     {error && (
-                        <div className="rounded-md bg-destructive/10 p-3 flex justify-center border border-destructive/20 text-center break-words">
+                        <div role="alert" className="rounded-lg bg-destructive/10 p-3 border border-destructive/25 text-center">
                             <p className="text-sm text-destructive font-medium">{error}</p>
                         </div>
                     )}
 
                     <div className="space-y-4">
-                        <div className="w-full">
-                            <label className="block text-sm font-medium text-foreground mb-1">
+                        <div>
+                            <label htmlFor={usernameId} className="block text-sm font-medium text-foreground mb-1.5">
                                 Username
                             </label>
-                            <input
+                            <Input
+                                id={usernameId}
+                                name="username"
                                 type="text"
+                                autoComplete="username"
+                                autoCorrect="off"
+                                autoCapitalize="none"
+                                spellCheck={false}
                                 required
+                                minLength={3}
+                                maxLength={30}
                                 value={username}
-                                onChange={(e) => setUsername(e.target.value)}
-                                className="block w-full rounded-md border border-border bg-background px-3 py-2 text-foreground placeholder-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm"
-                                placeholder="johndoe"
+                                onChange={(e) => { setUsername(e.target.value); if (error) setError(''); }}
+                                placeholder="dev_architect"
                             />
                         </div>
-                        <div className="w-full">
-                            <label className="block text-sm font-medium text-foreground mb-1">
+                        <div>
+                            <label htmlFor={emailId} className="block text-sm font-medium text-foreground mb-1.5">
                                 Email address
                             </label>
-                            <input
+                            <Input
+                                id={emailId}
+                                name="email"
                                 type="email"
+                                autoComplete="email"
+                                autoCorrect="off"
+                                autoCapitalize="none"
+                                spellCheck={false}
                                 required
                                 value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                className="block w-full rounded-md border border-border bg-background px-3 py-2 text-foreground placeholder-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm"
+                                onChange={(e) => { setEmail(e.target.value); if (error) setError(''); }}
                                 placeholder="developer@example.com"
                             />
                         </div>
-                        <div className="w-full">
-                            <label className="block text-sm font-medium text-foreground mb-1">
+                        <div>
+                            <label htmlFor={passwordId} className="block text-sm font-medium text-foreground mb-1.5">
                                 Password
                             </label>
-                            <input
-                                type="password"
-                                required
-                                minLength={6}
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                className="block w-full rounded-md border border-border bg-background px-3 py-2 text-foreground placeholder-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm"
-                                placeholder="••••••••"
-                            />
+                            <div className="relative">
+                                <Input
+                                    id={passwordId}
+                                    name="password"
+                                    type={showPassword ? 'text' : 'password'}
+                                    autoComplete="new-password"
+                                    aria-describedby={passwordHintId}
+                                    required
+                                    minLength={6}
+                                    value={password}
+                                    onChange={(e) => { setPassword(e.target.value); if (error) setError(''); }}
+                                    placeholder="••••••••"
+                                    className="pr-10"
+                                />
+                                <button
+                                    type="button"
+                                    aria-pressed={showPassword}
+                                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                    onClick={() => setShowPassword((prev) => !prev)}
+                                    className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground cursor-pointer"
+                                >
+                                    {showPassword ? (
+                                        <EyeOff className="h-4 w-4" aria-hidden="true" />
+                                    ) : (
+                                        <Eye className="h-4 w-4" aria-hidden="true" />
+                                    )}
+                                </button>
+                            </div>
+                            <p id={passwordHintId} className="mt-1 text-xs text-muted-foreground">
+                                Must be at least 6 characters.
+                            </p>
                         </div>
                     </div>
 
                     <button
                         type="submit"
                         disabled={loading}
-                        className="flex w-full justify-center rounded-md bg-primary px-4 py-2 h-10 items-center text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                        className="flex w-full justify-center rounded-lg bg-primary px-4 py-2.5 h-10 items-center text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
                     >
-                        {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Sign up'}
+                        {loading ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : 'Sign up'}
                     </button>
 
                     <p className="text-center text-sm text-muted-foreground">
                         Already have an account?{' '}
-                        <Link href="/login" className="font-medium text-primary hover:text-primary/80 transition-colors">
+                        <Link href="/login" className="font-semibold text-primary hover:underline">
                             Log in
                         </Link>
                     </p>
                 </form>
             </div>
-        </div>
+        </BackgroundBeamsWithCollision>
     );
 }

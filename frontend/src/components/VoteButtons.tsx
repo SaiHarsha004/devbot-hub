@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { ThumbsUp, ThumbsDown } from 'lucide-react';
 import api from '@/lib/api';
 import { useAuthStore } from '@/store/authStore';
@@ -12,7 +12,7 @@ export interface VoteButtonsProps {
     initialScore: number;
     initialVote?: 1 | -1 | 0;
     authorId?: string;
-    className?: string; // For layout flexibility
+    className?: string;
 }
 
 /** Debounce a callback by `ms` milliseconds. */
@@ -40,44 +40,51 @@ export default function VoteButtons({
     const [currentVote, setCurrentVote] = useState<1 | -1 | 0>(initialVote);
     const [voting, setVoting] = useState(false);
 
-    const isOwnPost = !!user && !!authorId && authorId === user._id;
+    useEffect(() => {
+        setVoteScore(initialScore);
+    }, [initialScore]);
+
+    useEffect(() => {
+        setCurrentVote(initialVote);
+    }, [initialVote]);
+
+    const currentUserId = user?._id || user?.id;
+    const isOwnPost = !!currentUserId && !!authorId && authorId === currentUserId;
 
     const handleVote = useCallback(
         async (value: 1 | -1) => {
             if (!user) {
-                toast.error('Login required', { description: 'Please log in to vote.' });
+                toast.info('Login required', { description: 'Please log in to vote on posts.' });
                 return;
             }
             if (isOwnPost || voting) return;
 
-            // Optimistic update
             const prev = { voteScore, currentVote };
+            const nextVote: 1 | -1 | 0 = currentVote === value ? 0 : value;
             setVoting(true);
-            
 
-            if (currentVote === value) {
-                // Toggle off
+            // Optimistic update
+            if (nextVote === 0) {
                 setVoteScore((s) => s - value);
-                setCurrentVote(0);
             } else {
                 const delta = currentVote === 0 ? value : value * 2;
                 setVoteScore((s) => s + delta);
-                setCurrentVote(value);
             }
+            setCurrentVote(nextVote);
 
             try {
-                // Value: 1 (upvote), -1 (downvote), toggling it off passes 0
-                const apiValue = currentVote === value ? 0 : value;
-
-                const res = await api.post('/votes', { targetId, targetType, value: apiValue });
+                const res = await api.post('/votes', { targetId, targetType, value: nextVote });
                 if (res.data?.success) {
                     setVoteScore(res.data.data.voteScore);
+                    if (res.data.data.userVote !== undefined) {
+                        setCurrentVote(res.data.data.userVote);
+                    }
                 }
-            } catch {
-                // Roll back on failure
+            } catch (err: unknown) {
                 setVoteScore(prev.voteScore);
                 setCurrentVote(prev.currentVote);
-                toast.error('Vote failed', { description: 'Could not register your vote.' });
+                const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+                toast.error('Vote failed', { description: msg || 'Could not register your vote.' });
             } finally {
                 setVoting(false);
             }
@@ -86,7 +93,6 @@ export default function VoteButtons({
     );
 
     const debouncedVote = useDebounce(handleVote, 200);
-
     const voteDisabled = isOwnPost || voting;
 
     return (
@@ -94,27 +100,33 @@ export default function VoteButtons({
             <button
                 type="button"
                 aria-label="Upvote"
+                aria-pressed={currentVote === 1}
                 disabled={voteDisabled}
-                title={isOwnPost ? 'You cannot vote on your own post' : 'Upvote'}
-                onClick={(e) => { e.preventDefault(); debouncedVote(1); }}
-                className={`transition-colors focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed ${
-                    currentVote === 1 ? 'text-orange-500' : 'text-muted-foreground hover:text-orange-500'
+                title={isOwnPost ? 'You cannot vote on your own post' : !user ? 'Log in to upvote' : 'Upvote'}
+                onClick={(e) => { e.preventDefault(); e.stopPropagation(); debouncedVote(1); }}
+                className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${
+                    currentVote === 1
+                        ? 'bg-orange-500/15 text-orange-600 dark:text-orange-400'
+                        : 'text-muted-foreground hover:bg-orange-500/10 hover:text-orange-600 dark:hover:text-orange-400'
                 }`}
             >
-                <ThumbsUp className="h-6 w-6" />
+                <ThumbsUp className="h-4 w-4" aria-hidden="true" />
             </button>
-            <span className="text-lg font-bold text-foreground tabular-nums">{voteScore}</span>
+            <span className="text-base font-bold text-foreground tabular-nums leading-none">{voteScore}</span>
             <button
                 type="button"
                 aria-label="Downvote"
+                aria-pressed={currentVote === -1}
                 disabled={voteDisabled}
-                title={isOwnPost ? 'You cannot vote on your own post' : 'Downvote'}
-                onClick={(e) => { e.preventDefault(); debouncedVote(-1); }}
-                className={`transition-colors focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed ${
-                    currentVote === -1 ? 'text-blue-500' : 'text-muted-foreground hover:text-blue-500'
+                title={isOwnPost ? 'You cannot vote on your own post' : !user ? 'Log in to downvote' : 'Downvote'}
+                onClick={(e) => { e.preventDefault(); e.stopPropagation(); debouncedVote(-1); }}
+                className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${
+                    currentVote === -1
+                        ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400'
+                        : 'text-muted-foreground hover:bg-blue-500/10 hover:text-blue-600 dark:hover:text-blue-400'
                 }`}
             >
-                <ThumbsDown className="h-6 w-6" />
+                <ThumbsDown className="h-4 w-4" aria-hidden="true" />
             </button>
         </div>
     );
